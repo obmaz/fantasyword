@@ -44,7 +44,7 @@
 총공세 보기는 이 공통 크기에서 제외한다. 속담 빈칸은 단순한 사각형 안에 HTML 정답을 표시하며 문제판을 확대하지 않는다.
 메뉴 이미지와 기본 재질은 CSS cascade의 참조도 확인한다. `ITEM_ICON_NAMES`·공격 프로필의 부품명과
 몬스터·공격 효과의 동적 경로는 파일 이름 문자열 검색만으로 미사용 여부를 판단하지 않는다.
-`images/battle/`는 기존 모험가/몬스터 sprite다. JS 동적 경로와 CSS/HTML 직접 참조를 함께 확인한다.
+`images/battle/`는 몬스터 sprite다. JS 동적 경로와 CSS/HTML 직접 참조를 함께 확인한다.
 
 파비콘은 루트 `favicon.ico`(16·32·48·64px), `images/icons/favicon-32.png`,
 `images/icons/apple-touch-icon.png`(180px)다. 빌드가 복사·내용 버전을 붙인다.
