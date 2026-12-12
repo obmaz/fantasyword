@@ -68,7 +68,7 @@ test('정답/오답 처리 직후 나가면 예약된 다음 문제와 엔딩이
     for (const mode of ['battle', 'boss']) {
         for (const correct of [true, false]) {
             const r = browserRuntime();
-            r.evaluate(`game.init('${mode}', '${mode === 'boss' ? 'boss' : 'all'}')`);
+            r.evaluate(`game.init({mode:'${mode}', day:'${mode === 'boss' ? 'boss' : 'all'}'})`);
             r.advance(400);
             const game = r.evaluate('game');
             game.handleAnswer(correct, null, mode === 'boss' ? 'subjective' : 'objective');
@@ -88,11 +88,11 @@ test('정답/오답 처리 직후 나가면 예약된 다음 문제와 엔딩이
 test('빠른 재시작 시 이전 판 콜백이 새 판의 문제 번호를 바꾸지 않는다', () => {
     const r = browserRuntime();
     const game = r.evaluate('game');
-    game.init('boss', 'boss');
+    game.init({ mode: 'boss', day: 'boss' });
     r.advance(400);
     game.handleAnswer(true, null, 'subjective');
     game.exit();
-    game.init('boss', 'boss');
+    game.init({ mode: 'boss', day: 'boss' });
     r.advance(4000);
     assert.equal(game.idx, 0);
     assert.equal(game.active, true);
@@ -102,7 +102,7 @@ test('빠른 재시작 시 이전 판 콜백이 새 판의 문제 번호를 바�
 test('전체 단어 도전은 선택한 문제 유형으로 단어장 전체를 중복 없이 출제한다', () => {
     for (const type of ['objective', 'subjective', 'mixed', 'monsters']) {
         const r = browserRuntime();
-        r.evaluate(`game.init('boss', '1', '${type}')`);
+        r.evaluate(`game.init({mode:'boss', day:'1', questionType:'${type}'})`);
         const game = r.evaluate('game');
         const size = r.evaluate('rawData.length');
         assert.equal(game.deck.length, size);
@@ -121,7 +121,7 @@ test('전체 단어 도전은 선택한 문제 유형으로 단어장 전체를 
 
 test('전체 단어 도전의 객관식은 정답 진행 후 첫 오답에 방패 재시도 없이 종료한다', () => {
     const r = browserRuntime();
-    r.evaluate("game.init('boss', 'all', 'objective')");
+    r.evaluate("game.init({mode:'boss', day:'all', questionType:'objective'})");
     r.advance(400);
     const game = r.evaluate('game');
     const correct = game.options.findIndex((q) => q.correct);
@@ -141,7 +141,7 @@ test('전체 단어 도전의 객관식은 정답 진행 후 첫 오답에 방�
 
 test('전체 단어 도전의 객관식 제한 시간이 끝나도 첫 실패로 종료한다', () => {
     const r = browserRuntime();
-    r.evaluate("game.init('boss', 'all', 'objective')");
+    r.evaluate("game.init({mode:'boss', day:'all', questionType:'objective'})");
     r.advance(400);
     const game = r.evaluate('game');
     r.advance(game.maxTime * 1000);
@@ -154,7 +154,7 @@ test('전체 단어 도전의 객관식 제한 시간이 끝나도 첫 실패로
 test('시작 애니메이션 도중 뒤로 가면 게임 진입이 취소된다', () => {
     const r = browserRuntime();
     r.evaluate('navigation.init()');
-    r.evaluate('game.init("boss", "boss")');
+    r.evaluate('game.init({mode:"boss", day:"boss"})');
     r.events.popstate({});
     r.advance(1000);
     assert.equal(r.evaluate('game.active'), false);
@@ -382,7 +382,7 @@ test('마지막 곡 선택 후 재생이 거부되면 곡은 선택하되 OFF �
 test('초기 진입 시 저장된 골드를 타이틀에 표시한다', () => {
     const r = browserRuntime({ v7_gold: '300', v7_last_day: 'all' });
     for (const id of [
-        'day-select',
+        'skyfall-mode-day-select',
         'practice-mode-modal-day-select',
         'battle-mode-modal-day-select',
     ]) {
@@ -434,7 +434,7 @@ test('생존 혼합형은 드래곤과 일반 객관식의 상세 성적을 모�
     ];
     const game = r.evaluate('game');
     game.shuffle = (values) => [...values];
-    game.init('boss', 'all', 'mixed');
+    game.init({ mode: 'boss', day: 'all', questionType: 'mixed' });
     r.advance(400);
     game.answerOption(game.options.findIndex((option) => option.correct));
     r.advance(800);

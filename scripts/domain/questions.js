@@ -21,7 +21,7 @@ const questionTools = {
         // - 그룹 매핑이 없으면 아래 랜덤 로직으로 fallback 됨
         if (key === 'word' && typeof getCandidates === 'function') {
             const candidates = getCandidates(correct) || [];
-            const shuffledCandidates = questionTools.shuffle([...candidates]);
+            const shuffledCandidates = questionTools.shuffle(candidates);
             for (const c of shuffledCandidates) {
                 const cNorm = norm(c);
                 if (!cNorm || accepted.has(cNorm)) continue;
@@ -32,7 +32,7 @@ const questionTools = {
             }
         }
         if (distractors.length >= 3) return distractors.slice(0, 3);
-        const shuffled = questionTools.shuffle([...currentRawData]);
+        const shuffled = questionTools.shuffle(currentRawData);
         for (let i = 0; i < shuffled.length; i++) {
             const value = shuffled[i] && shuffled[i][key];
             const valueNorm = norm(value);

@@ -54,8 +54,6 @@
         const element = document.getElementById(id);
         if (!element) return;
         cancelClose(id);
-        if (id === 'battle-mode-game') game.stop();
-        if (id === 'skyfall-mode-game') skyfall.stop();
         const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
         if (animated && !reduceMotion && element.classList.contains('screen-overlay')) {
             element.classList.add('closing');

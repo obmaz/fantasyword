@@ -8,7 +8,7 @@ test('사자성어 테스트는 소모품 스킬 호출로 저장 횟수나 문�
         v7_skills: '{"hint":2,"ultimate":2}',
     });
     r.getElement('idiom-test-level').value = '1';
-    r.evaluate('game.init("idiom-test", "all")');
+    r.evaluate('game.init({mode:"idiom-test", day:"all"})');
     r.advance(0);
     const snapshot = () =>
         r.evaluate('JSON.stringify({ skills: db.skills, options: game.options, gold: db.gold })');
@@ -20,7 +20,7 @@ test('사자성어 테스트는 소모품 스킬 호출로 저장 횟수나 문�
     assert.deepEqual(Object.fromEntries(r.store), saved);
 
     // 테스트를 나간 뒤 일반 전투에서는 보유 스킬을 정상적으로 쓴다.
-    r.evaluate('game.stop(); game.battleQuestionType = "objective"; game.init("battle", 1)');
+    r.evaluate('game.stop(); game.init({mode:"battle", day:1, questionType:"objective"})');
     r.advance(0);
     r.evaluate('game.useHint(); game.useUltimate()');
     assert.equal(r.evaluate('db.skills.hint'), 1);

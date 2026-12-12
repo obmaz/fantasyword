@@ -2603,11 +2603,11 @@ button img:not([class]) {
     gap: 5px;
 }
 
-/* Combo stays beside the character as plain text. */
+/* Keep the combo between the two characters. */
 #battle-mode-game[data-combo]:not([data-combo='']) .battle-arena::after {
     content: var(--combo-count);
     position: absolute;
-    left: 18%;
+    left: 50%;
     bottom: 12%;
     z-index: 25;
     display: block;
@@ -2620,7 +2620,7 @@ button img:not([class]) {
     line-height: 1.2;
     white-space: nowrap;
     text-shadow: 0 1px 2px var(--color-black);
-    transform: none;
+    transform: translateX(-50%);
     pointer-events: none;
 }
 .equipment-control {
@@ -2851,9 +2851,6 @@ button.equipment-control {
         width: 64px;
         height: 64px;
     }
-    #battle-mode-game[data-answer-entry='letters'] .battle-hud {
-        top: 0;
-    }
     #battle-mode-game[data-answer-entry='letters'] .boss-submit {
         height: 44px;
         min-height: 44px;
@@ -3056,37 +3053,88 @@ button.equipment-control {
     }
 }
 
-@media (max-height: 550px) {
+@media (height > 550px) {
     #battle-mode-game .battle-hud {
-        --hud-badge-height: 28px;
-        --hud-control-height: 24px;
-        top: 4px;
-        gap: 2px 6px;
+        grid-template-columns: auto minmax(0, 1fr) auto;
     }
-    #battle-mode-game .battle-hud :is(.info-badge, .overlay-gold) {
-        min-height: var(--hud-badge-height);
-        padding: 4px 6px;
+    #battle-mode-game #wave-badge {
+        grid-column: 3;
+    }
+    #battle-mode-game .battle-hud .overlay-timer {
+        grid-row: 1;
+        justify-self: center;
+        width: min(100%, 112px);
+    }
+    #battle-mode-game .battle-hud .timer-bar-bg {
+        width: 100%;
+    }
+}
+@media (550px < height <= 850px) {
+    #battle-mode-game .battle-arena .char-wrapper:is(#hero-wrapper, :has(#monster-img)) {
+        width: calc(26cqh - 64px);
+        height: calc(26cqh - 64px);
+    }
+}
+@media (max-height: 550px) {
+    /* 두 캐릭터 사이에 금액·진행도와 타이머를 배치한다. */
+    #battle-mode-game .battle-hud {
+        inset: 3px 50% auto auto;
+        transform: translateX(50%);
+        width: min(56%, 240px);
+        grid-template-columns: auto auto;
+        justify-content: center;
+        gap: 4px;
+    }
+    #battle-mode-game .battle-hud :is(#wave-badge, .overlay-gold) {
+        height: 24px;
+        min-height: 24px;
+        padding: 2px 5px;
         font-size: 11px;
         line-height: 16px;
         white-space: nowrap;
     }
-    #battle-mode-game .battle-hud .music-info-overlay {
-        position: static;
-        grid-column: 1;
-        grid-row: 2;
-        justify-self: start;
-        width: 128px;
-        max-width: 100%;
-        min-height: var(--hud-control-height);
-        transform: none;
+    #battle-mode-game .battle-hud .gold-icon {
+        width: 14px;
+        height: 14px;
     }
-    #battle-mode-game .battle-hud .music-track-select {
-        height: var(--hud-control-height);
-        padding: 2px 6px;
-        font-size: 11px;
+    #battle-mode-game #overlay-gold {
+        font-size: 12px;
     }
     #battle-mode-game .battle-hud .overlay-timer {
-        min-height: var(--hud-control-height);
+        grid-column: 1 / -1;
+        justify-self: center;
+        min-height: 10px;
+    }
+    #battle-mode-game .battle-hud .timer-bar-bg {
+        width: min(36cqw, 130px);
+    }
+    #battle-mode-game[data-combo]:not([data-combo='']) .battle-arena::after {
+        bottom: 4px;
+    }
+    :root[data-layout] #battle-mode-game[data-answer-entry='letters'] .quiz-area {
+        margin-top: 0;
+        flex: 1 1 0;
+        min-height: 0;
+    }
+    #battle-mode-game[data-answer-entry='letters'] .question-box {
+        flex: 1 1 auto;
+        min-height: 44px;
+        max-height: none;
+        border-width: 7px !important;
+        border-image-width: 7px !important;
+        padding-block: 2px;
+    }
+    #battle-mode-game[data-answer-entry='letters'] #q-text {
+        font-size: clamp(18px, 6cqw, 22px);
+    }
+    :root[data-layout] #battle-mode-game[data-answer-entry='letters'] .battle-arena {
+        padding: 0 8px 2px;
+    }
+    #battle-mode-game:is([data-answer-entry='letters'], [data-question-kind='spelling'])
+        .battle-arena
+        .char-wrapper:is(#hero-wrapper, :has(#monster-img)) {
+        width: min(12cqh, 18cqw);
+        height: min(12cqh, 18cqw);
     }
     #battle-mode-game .gameplay-header,
     #battle-mode-game[data-question-kind='spelling'] .gameplay-header {
@@ -3123,11 +3171,6 @@ button.equipment-control {
 }
 
 @media (max-height: 410px) {
-    #battle-mode-game .battle-hud {
-        --hud-badge-height: 26px;
-        --hud-control-height: 22px;
-        top: 2px;
-    }
     #battle-mode-game[data-question-kind='spelling'] .battle-arena {
         flex-basis: 16% !important;
         min-height: 66px !important;

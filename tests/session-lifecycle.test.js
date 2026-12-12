@@ -105,7 +105,7 @@ test('스토리 오답 복습과 복수 목록은 이전 결과의 지도 복귀
         assert.equal(r.evaluate('storyJourney.returnAfterResult'), false);
         assert.equal(r.evaluate('storyJourney.pendingStage'), null);
         assert.equal(r.evaluate('storyJourney.pendingIndex'), null);
-        r.evaluate('game.init("battle", 1)');
+        r.evaluate('game.init({mode:"battle", day:1})');
         assert.equal(r.evaluate('storyJourney.returnAfterResult'), false);
     }
 });
@@ -113,7 +113,7 @@ test('스토리 오답 복습과 복수 목록은 이전 결과의 지도 복귀
 test('다른 로비 행동은 아직 실행되지 않은 시작 예약을 취소한다', () => {
     const r = browserRuntime();
     r.sandbox.onload();
-    r.evaluate('scheduleGameStart(() => game.init("battle", 1))');
+    r.evaluate('scheduleGameStart(() => game.init({mode:"battle", day:1}))');
     r.getElement('title-shop-btn').dispatch('click');
     r.advance(1000);
     assert.equal(r.getElement('shop-modal').open, true);

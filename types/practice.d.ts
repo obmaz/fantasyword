@@ -21,7 +21,6 @@ export interface PracticeViewDependencies {
     openScreen(id: string, animated: boolean): void;
     closeScreen(id: string, animated: boolean): void;
     syncLayout(): void;
-    track(screen: string): void;
     schedule(callback: () => void, delay: number): unknown;
 }
 export interface SpeechPlayer {
@@ -44,7 +43,8 @@ export interface PracticeSession {
     stopSpeech(): void;
     getMemorizedSet(): Set<string>;
     applyFilter(filter: PracticeFilter | null, preferredIndex?: number): void;
-    toggleMemorized(): void;
+    toggleMemorized(): void | Promise<void>;
+    refreshMemorized(): void;
     updateMemorizedButton(): void;
     showWord(index: number): void;
     start(day: string | number, reviewPool?: Word[] | null): void;
@@ -60,7 +60,7 @@ export interface PracticeDependencies {
         settings: { wordRead: boolean };
         practiceMemorized?: Record<string, string[]>;
         getBookKey(): string;
-        commitChanges(changes: { practiceMemorized: Record<string, string[]> }): boolean;
+        setMemorized(book: string, key: string, known: boolean): boolean | Promise<boolean>;
     };
     getSource(): Word[];
     getWrongWords(): Pick<Word, 'word' | 'meaning'>[];

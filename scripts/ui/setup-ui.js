@@ -1,5 +1,4 @@
 function initSelections() {
-    const daySelect = document.getElementById('day-select');
     const practiceDaySelect = document.getElementById('practice-mode-modal-day-select');
     const battleDaySelect = document.getElementById('battle-mode-modal-day-select');
     const skyfallDaySelect = document.getElementById('skyfall-mode-day-select');
@@ -36,17 +35,11 @@ function initSelections() {
             : '전체';
     html += `<option value="all">${escapeHTML(allLabel)}</option>`;
 
-    // 공통 선택과 연습·도전·총공세 선택창에 같은 옵션을 사용한다.
-    if (daySelect) {
-        daySelect.innerHTML = html;
-        const last = db.lastSelectedDay || 'all';
-        if (Array.from(daySelect.options).some((o) => o.value === String(last))) {
-            daySelect.value = last;
-        } else {
-            daySelect.value = 'all';
-            db.commitChanges({ lastSelectedDay: 'all' });
-        }
-    }
+    if (
+        db.lastSelectedDay !== 'all' &&
+        !sortedDays.some((day) => String(day) === String(db.lastSelectedDay))
+    )
+        db.commitChanges({ lastSelectedDay: 'all' });
 
     for (const select of [practiceDaySelect, battleDaySelect, skyfallDaySelect]) {
         if (!select) continue;

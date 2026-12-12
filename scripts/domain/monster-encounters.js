@@ -16,7 +16,11 @@ const monsterEncounters = Object.freeze({
         const sentence =
             data.exampleSentence || battleExamples[monsterEncounters.normalize(data.word)];
         if (typeof sentence !== 'string') return null;
-        const escaped = data.word.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const word = data.word.trim();
+        // Node 22와 이전 웹뷰는 RegExp.escape를 제공하지 않는다.
+        const escaped = RegExp.escape
+            ? RegExp.escape(word)
+            : word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const pattern = new RegExp(`(^|[^a-z])(${escaped})(?=$|[^a-z])`, 'gi');
         if (!pattern.test(sentence)) return null;
         pattern.lastIndex = 0;

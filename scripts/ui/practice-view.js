@@ -3,7 +3,7 @@
  * @param {import('../../types/practice').PracticeViewDependencies} dependencies
  * @returns {import('../../types/practice').PracticeView}
  */
-function createPracticeView({ document, openScreen, closeScreen, syncLayout, track, schedule }) {
+function createPracticeView({ document, openScreen, closeScreen, syncLayout, schedule }) {
     /** @param {string} id */
     const element = (id) => document.getElementById(id);
     /** @param {string} id @param {boolean} value */
@@ -85,7 +85,6 @@ function createPracticeView({ document, openScreen, closeScreen, syncLayout, tra
             text('practice-memorization-day-info', label);
         },
         exit() {
-            track('title-screen');
             const music = /** @type {HTMLAudioElement | null} */ (element('background-music'));
             if (music && !music.paused) {
                 music.pause();

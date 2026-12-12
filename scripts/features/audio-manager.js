@@ -64,11 +64,10 @@
         updateMusicToggleButtons(false);
 
         if (musicSelectEl) {
+            if (musicSelectEl.options.length !== MUSIC_TRACK_COUNT)
+                ui.renderMusicSelectOptions(selectId, musicNum);
             musicSelectEl.value = String(musicNum);
         }
-
-        // 노래가 재생되거나 변경될 때마다 음악 선택 옵션 렌더링
-        ui.renderMusicSelectOptions(selectId, musicNum);
 
         if (musicInfoOverlay && musicFilenameEl) {
             musicFilenameEl.textContent = `배경음악 ${musicNum}`;
@@ -78,8 +77,6 @@
         // 첫 진입은 설정을 따르고, 곡이 끝난 뒤 순환할 때는 재생을 이어 간다.
         if (forcePlay || (db.settings && db.settings.musicPlay)) {
             resumeMusic(bgMusic);
-        } else {
-            updateMusicToggleButtons(false);
         }
         // 다음 음악을 순서대로 재생하도록 onended 이벤트 리스너 설정
         bgMusic.onended = () => {
@@ -127,48 +124,16 @@
             audio.onerror = () => updateMusicToggleButtons(false);
             updateMusicToggleButtons(!audio.paused);
         }
-        const selects = MUSIC_MODES.map((mode) => musicElementIds(mode).select);
-        selects.forEach((id) => {
-            const el = document.getElementById(id);
-            if (el) {
-                el.addEventListener('change', (e) => {
-                    const musicNum = parseInt(e.target.value, 10);
-                    const bgMusic = document.getElementById('background-music');
-
-                    if (!(musicNum >= 1 && musicNum <= MUSIC_TRACK_COUNT)) return;
-
-                    const filename = `background_music_${musicNum}.mp3`;
-
-                    if (bgMusic) {
-                        bgMusic.src = `data/${filename}`;
-                        bgMusic.load();
-                        updateMusicToggleButtons(false);
-
-                        // 텍스트 업데이트
-                        const mode =
-                            id === 'music-select' ? 'battle' : id.replace('-music-select', '');
-                        const { filename: filenameId, overlay: overlayId } = musicElementIds(mode);
-                        const musicFilenameEl = document.getElementById(filenameId);
-                        if (musicFilenameEl) {
-                            musicFilenameEl.textContent = `배경음악 ${musicNum}`;
-                        }
-                        // 직접 고른 곡은 재생을 시도하고 성공 여부를 ON/OFF에 반영한다.
-                        resumeMusic(bgMusic);
-
-                        // 모드 감지 (ID에 따라)
-                        currentMusicIndices[mode] = musicNum;
-
-                        // 음악 정보 오버레이 보이기
-                        const musicInfoOverlay = document.getElementById(overlayId);
-                        if (musicInfoOverlay) musicInfoOverlay.style.display = 'block';
-
-                        bgMusic.onended = () => {
-                            playNextMusic(mode);
-                        };
-                    }
-                });
-            }
-        });
+        for (const mode of MUSIC_MODES) {
+            const select = document.getElementById(musicElementIds(mode).select);
+            select?.addEventListener('change', () => {
+                const musicNum = Number(select.value);
+                if (!Number.isInteger(musicNum) || musicNum < 1 || musicNum > MUSIC_TRACK_COUNT)
+                    return;
+                currentMusicIndices[mode] = musicNum;
+                _playMusic(musicNum, mode, true);
+            });
+        }
 
         // 음악 일시정지/재생 버튼 리스너
         const toggleBtns = MUSIC_MODES.map((mode) => `${mode}-music-toggle-btn`);

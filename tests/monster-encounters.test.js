@@ -116,8 +116,7 @@ function runtime() {
     r.sandbox.rawDataData = POOL.map((row) => ({ ...row }));
     const game = r.evaluate('game');
     game.shuffle = (values) => [...values];
-    r.getElement('count-select').value = '4';
-    game.init('battle', 1);
+    game.init({ mode: 'battle', day: 1, count: 4 });
     r.advance(400);
     const encounters = r.evaluate('monsterEncounters');
     function start(monsterId, word = 'apple') {
@@ -395,7 +394,7 @@ test('몬스터별 전체 전투는 실제 채점 방식과 유형별 결과 및
 test('전체 단어 도전은 드래곤 문제로 출제하고 마지막 오답도 결과와 복습에 포함한다', () => {
     const r = runtime();
     r.game.stop();
-    r.game.init('boss', 'boss');
+    r.game.init({ mode: 'boss', day: 'boss' });
     r.advance(400);
     assert.equal(r.game.currentQ.monsterId, 'dragon');
     assembleWrongAnswer(r.game);
@@ -440,4 +439,12 @@ test('조립의 고정 글자는 타일에서 제외하고 나머지 글자만 �
     r.assemble('balloon');
     r.game.checkBossAnswer();
     assert.equal(r.game.currentQ.wasCorrect, true);
+});
+
+test('예문 빈칸은 정규식 특수문자가 든 단어의 반복만 정확히 가린다', () => {
+    const { encounters } = runtime();
+    for (const word of ['a.b', '(abc)', 'c++', 'a-b']) {
+        const exampleSentence = `${word} and ${word.toUpperCase()} are not axb.`;
+        assert.equal(encounters.cloze({ word, exampleSentence }), '_____ and _____ are not axb.');
+    }
 });

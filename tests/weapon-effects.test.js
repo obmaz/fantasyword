@@ -17,8 +17,7 @@ function runtime(equipped = {}, saved = {}) {
     });
     const game = r.evaluate('game');
     game.shuffle = (v) => [...v];
-    r.getElement('count-select').value = '4';
-    game.init('battle', 'all');
+    game.init({ mode: 'battle', day: 'all', count: 4 });
     r.advance(400);
     game.list = game.list.map((q) => r.evaluate('monsterEncounters').prepare(q, 'slime'));
     game.nextLevel();

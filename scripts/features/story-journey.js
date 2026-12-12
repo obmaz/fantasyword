@@ -502,8 +502,7 @@ const storyJourney = {
             return;
         }
         storyJourney.returnAfterResult = true;
-        game.battleQuestionType = node.type;
-        story.startIntro('story', node.day || 'all');
+        story.startBattle(node.day || 'all', node.type);
     },
     isPending() {
         return (

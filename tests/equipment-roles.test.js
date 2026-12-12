@@ -19,8 +19,7 @@ function runtime(equipped = {}, saved = {}) {
     r.sandbox.rawDataData = POOL;
     const game = r.evaluate('game');
     game.shuffle = (values) => [...values];
-    r.getElement('count-select').value = '4';
-    game.init('battle', 1);
+    game.init({ mode: 'battle', day: 1, count: 4 });
     r.advance(400);
     function start(id = 'slime') {
         game.list = POOL.map((q) => r.evaluate('monsterEncounters').prepare(q, id));
@@ -257,7 +256,7 @@ test('스토리 추가 헬름 힌트는 같은 철자를 두 번 소모하지 �
             { v7_owned: '["basic","shadowLantern","shield_item"]' }
         );
         r.game.exit();
-        r.game.init('story', 1);
+        r.game.init({ mode: 'story', day: 1 });
         r.advance(400);
         r.game.list = POOL.map((question) =>
             monster
@@ -302,7 +301,7 @@ test('스토리 객관식의 추가 헬름 힌트는 새로 제거할 보기가 
         { v7_owned: '["basic","shadowLantern","shield_item"]' }
     );
     r.game.exit();
-    r.game.init('story', 1);
+    r.game.init({ mode: 'story', day: 1 });
     r.advance(400);
     r.start();
     r.game.options.push({ label: '추가 보기', correct: false, disabled: false });
@@ -331,7 +330,7 @@ test('일반 전투에서는 부츠 경로 선택 없이 출제하고 스토리 
     assert.ok(r.game.currentQ);
     assert.equal(r.game.gear.route, 'none');
     r.game.exit();
-    r.game.init('story', 1);
+    r.game.init({ mode: 'story', day: 1 });
     r.advance(400);
     assert.equal(r.game.awaitingRoute, true);
     assert.equal(r.game.currentQ, null);
@@ -351,7 +350,7 @@ test('일반 전투에서는 부츠 경로 선택 없이 출제하고 스토리 
 test('보물 길은 전투 골드만 10% 늘리고 고정 복수 보상에는 배율을 적용하지 않는다', () => {
     const r = runtime({ 'foot-1': 'boots', 'foot-2': 'boots' }, { v7_owned: '["basic"]' });
     r.game.exit();
-    r.game.init('story', 1);
+    r.game.init({ mode: 'story', day: 1 });
     r.advance(400);
     r.game.selectRoute('treasure');
     r.start();
@@ -359,7 +358,7 @@ test('보물 길은 전투 골드만 10% 늘리고 고정 복수 보상에는 �
     assert.equal(r.game.stats.gain, 11);
     r.game.exit();
     r.evaluate('revengeQuests.fail({...rawDataData[0],monsterId:"slime"})');
-    r.game.init('revenge', 'all');
+    r.game.init({ mode: 'revenge', day: 'all' });
     r.advance(400);
     r.choose(true);
     assert.equal(r.game.stats.gain, 14);

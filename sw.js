@@ -6,13 +6,16 @@ const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches
-            .open(CACHE_NAME)
-            .then((cache) =>
-                cache.addAll(
-                    PRECACHE_ASSETS.map((asset) => new Request(asset, { cache: 'reload' }))
+        caches.open(CACHE_NAME).then((cache) =>
+            cache.addAll(
+                PRECACHE_ASSETS.map(
+                    (asset) =>
+                        new Request(asset, {
+                            cache: asset.includes('?v=') ? 'force-cache' : 'reload',
+                        })
                 )
             )
+        )
     );
 });
 self.addEventListener('activate', (event) => {
@@ -44,7 +47,8 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(
             (async () => {
                 try {
-                    const response = await fetch(request);
+                    // 새 워커의 index.html을 이전 버전의 HTTP 캐시로 덮어쓰지 않는다.
+                    const response = await fetch(request, { cache: 'no-cache' });
                     if (response.ok) {
                         try {
                             const cache = await caches.open(CACHE_NAME);

@@ -96,7 +96,7 @@ test('장비 상세에서 저장 실패는 창을 유지하고 같은 버튼으�
 test('스킬 저장 실패는 수량·보기·통계를 바꾸거나 무료 정답을 실행하지 않는다', () => {
     const r = browserRuntime({ ...quiet, v7_skills: '{"hint":1,"ultimate":1}' });
     r.sandbox.rawDataData = pool;
-    r.evaluate('game.battleQuestionType="objective"; game.init("battle",1)');
+    r.evaluate('game.init({mode:"battle", day:1, questionType:"objective"})');
     r.advance(400);
     rejectWrites(r, 'v7_skills');
     r.evaluate('game.useHint(); game.useUltimate()');
@@ -139,7 +139,7 @@ test('복수 보상 저장 실패는 지급 완료 표식을 남기지 않고 �
     const word = { ...pool[0], monsterId: 'goblin' };
     r.evaluate('revengeQuests').fail(word);
     const game = r.evaluate('game');
-    game.init('revenge', 'all');
+    game.init({ mode: 'revenge', day: 'all' });
     r.advance(400);
     const restore = rejectWrites(r, 'v7_gold');
     assembleAnswer(game);
@@ -149,7 +149,7 @@ test('복수 보상 저장 실패는 지급 완료 표식을 남기지 않고 �
     assert.equal(r.evaluate('revengeQuests.ready().length'), 1);
     restore();
     game.exit();
-    game.init('revenge', 'all');
+    game.init({ mode: 'revenge', day: 'all' });
     r.advance(400);
     assembleAnswer(game);
     game.checkBossAnswer();
@@ -186,4 +186,58 @@ test('골드는 안전한 정수 범위를 넘거나 저장이 실패해도 기�
     assert.equal(r.store.get('v7_gold'), String(Number.MAX_SAFE_INTEGER));
     rejectWrites(r, 'v7_gold');
     assert.equal(r.evaluate('db.subGold(100)'), Number.MAX_SAFE_INTEGER);
+});
+
+test('외움 저장은 잠금을 얻은 뒤 다른 탭에서 추가한 기록과 다른 단어장을 보존한다', async () => {
+    const key = 'v7_practice_memorized';
+    const locks = {
+        request(name, task) {
+            assert.equal(name, key);
+            return Promise.resolve().then(task);
+        },
+    };
+    const r = browserRuntime(quiet, { navigator: { locks } });
+    r.sandbox.rawDataData = pool;
+    r.evaluate('practiceMemorization.start(1)');
+    const pending = r.evaluate('practiceMemorization.toggleMemorized()');
+    const latest = { 'book-1': ['banana|바나나'], 'book-2': ['cat|고양이'] };
+    r.store.set(key, JSON.stringify(latest));
+    await pending;
+    assert.deepEqual(JSON.parse(r.store.get(key)), {
+        ...latest,
+        'book-1': ['banana|바나나', 'apple|사과'],
+    });
+    await r.evaluate('practiceMemorization.toggleMemorized()');
+    assert.deepEqual(JSON.parse(r.store.get(key)), latest);
+});
+
+test('잠금이 없어도 최신 외움을 병합하고 손상된 기록은 덮어쓰지 않는다', () => {
+    const r = browserRuntime(quiet);
+    r.sandbox.rawDataData = pool;
+    r.evaluate('practiceMemorization.start(1)');
+    const key = 'v7_practice_memorized';
+    r.store.set(key, '{"book-1":["banana|바나나"]}');
+    r.evaluate('practiceMemorization.toggleMemorized()');
+    assert.deepEqual(JSON.parse(r.store.get(key))['book-1'], ['banana|바나나', 'apple|사과']);
+    r.store.set(key, '{');
+    r.evaluate('practiceMemorization.toggleMemorized()');
+    assert.equal(r.store.get(key), '{');
+    assert.equal(r.getElement('practice-memorized-btn')['aria-pressed'], 'true');
+});
+
+test('다른 탭의 외움 변경은 미암기 필터에서 현재 카드와 발음을 유지한다', () => {
+    const r = browserRuntime(quiet);
+    r.sandbox.onload();
+    r.sandbox.rawDataData = pool;
+    r.evaluate(
+        'practiceMemorization.start(1); practiceMemorization.applyFilter("not-memorized"); practiceMemorization.next()'
+    );
+    r.evaluate(
+        'practiceMemorization.stopSpeech = () => { throw new Error("speech interrupted"); }'
+    );
+    const key = 'v7_practice_memorized';
+    r.store.set(key, '{"book-1":["apple|사과"]}');
+    r.events.storage({ key });
+    assert.equal(r.getElement('practice-word-text').textContent, 'banana');
+    assert.equal(r.getElement('practice-word-counter').textContent, '1 / 3');
 });

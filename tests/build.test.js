@@ -147,3 +147,86 @@ test('dist가 다른 폴더를 가리키면 삭제 전에 빌드를 거부한다
     assert.throws(() => build(root), /dist 링크/);
     assert.equal(fs.readFileSync(path.join(external, 'sentinel.txt'), 'utf8'), 'keep');
 });
+
+test('설치 시 해시 URL은 HTTP 캐시를 재사용하고 고정 URL은 갱신한다', async () => {
+    const worker = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
+    const events = {};
+    let requests;
+    require('node:vm').runInNewContext(
+        worker.replace("['index.html']", "['index.html', 'scripts/app.js?v=abc']"),
+        {
+            self: {
+                addEventListener(name, handler) {
+                    events[name] = handler;
+                },
+            },
+            caches: {
+                async open() {
+                    return {
+                        addAll(list) {
+                            requests = list;
+                        },
+                    };
+                },
+            },
+            Request: class {
+                constructor(url, options) {
+                    this.url = url;
+                    this.cache = options.cache;
+                }
+            },
+        }
+    );
+    let installation;
+    events.install({
+        waitUntil(promise) {
+            installation = promise;
+        },
+    });
+    await installation;
+    assert.equal(requests[0].cache, 'reload');
+    assert.equal(requests[1].cache, 'force-cache');
+});
+
+test('새 워커는 페이지 이동 시 HTML을 재검증하고 오프라인에서 같은 버전을 연다', async () => {
+    const scope = 'https://example.org/';
+    const saved = new Map();
+    let handle;
+    let offline = false;
+    let cacheMode;
+    require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8'), {
+        URL,
+        self: {
+            location: { origin: new URL(scope).origin },
+            registration: { scope },
+            addEventListener(name, handler) {
+                if (name === 'fetch') handle = handler;
+            },
+        },
+        caches: {
+            open: async () => ({
+                put: (key, value) => saved.set(key, value),
+                match: (key) => saved.get(key),
+            }),
+        },
+        async fetch(request, options) {
+            if (offline) throw new Error('offline');
+            cacheMode = options?.cache;
+            return new Response('new version');
+        },
+    });
+    const navigate = () => {
+        let result;
+        handle({
+            request: { url: scope, method: 'GET', mode: 'navigate', headers: new Headers() },
+            respondWith(response) {
+                result = response;
+            },
+        });
+        return result;
+    };
+    assert.equal(await (await navigate()).text(), 'new version');
+    assert.equal(cacheMode, 'no-cache');
+    offline = true;
+    assert.equal(await (await navigate()).text(), 'new version');
+});

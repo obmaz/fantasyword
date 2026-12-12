@@ -13,6 +13,8 @@ function createPracticeSession({
     resetResult,
     playMusic,
 }) {
+    let active = false;
+    let generation = 0;
     /** @type {import('../../types/practice').PracticeSession} */
     const session = {
         words: [],
@@ -29,6 +31,7 @@ function createPracticeSession({
             return new Set(db.practiceMemorized?.[db.getBookKey()] || []);
         },
         applyFilter(filter, preferredIndex = 0) {
+            const previous = filter === null ? session.words[session.currentIndex] : null;
             session.currentFilter = filter || session.currentFilter;
             const memorized = session.getMemorizedSet();
             session.words = session.fullPool.filter((word) => {
@@ -39,7 +42,20 @@ function createPracticeSession({
                       ? !known
                       : true;
             });
-            view.filter(session.currentFilter);
+            if (filter !== null) view.filter(session.currentFilter);
+            // 다른 탭에서 목록만 바뀌면 현재 카드를 유지하고 발음을 다시 시작하지 않는다.
+            const retainedIndex = previous ? session.words.indexOf(previous) : -1;
+            if (previous && retainedIndex >= 0) {
+                session.currentIndex = retainedIndex;
+                view.word(
+                    previous,
+                    retainedIndex,
+                    session.words.length,
+                    session.showKoreanExplanation
+                );
+                session.updateMemorizedButton();
+                return;
+            }
             session.currentIndex = 0;
             if (session.words.length)
                 session.showWord(Math.min(preferredIndex, session.words.length - 1));
@@ -54,19 +70,23 @@ function createPracticeSession({
             if (!word) return;
             const book = db.getBookKey();
             const key = `${word.word}|${word.meaning}`;
-            const keys = [...(db.practiceMemorized?.[book] || [])];
-            const index = keys.indexOf(key);
-            if (index === -1) {
-                keys.push(key);
-            } else {
-                keys.splice(index, 1);
-            }
-            if (
-                !db.commitChanges({ practiceMemorized: { ...db.practiceMemorized, [book]: keys } })
-            ) {
-                notify('외움 표시를 저장하지 못했습니다. 다시 시도해 주세요.', 'error');
-                return;
-            }
+            const known = !session.getMemorizedSet().has(key);
+            const current = generation;
+            /** @param {boolean} saved */
+            const finish = (saved) => {
+                if (!active || generation !== current || book !== db.getBookKey()) return;
+                if (!saved) {
+                    notify('외움 표시를 저장하지 못했습니다. 다시 시도해 주세요.', 'error');
+                    return;
+                }
+                session.refreshMemorized();
+            };
+            const result = db.setMemorized(book, key, known);
+            if (typeof result === 'boolean') finish(result);
+            else return result.then(finish);
+        },
+        refreshMemorized() {
+            if (!active) return;
             if (session.currentFilter === 'all') session.updateMemorizedButton();
             else session.applyFilter(null, session.currentIndex);
         },
@@ -100,6 +120,8 @@ function createPracticeSession({
                 session.exit();
                 return;
             }
+            active = true;
+            generation++;
             session.currentDay = day;
             session.fullPool = pool;
             session.showKoreanExplanation = false;
@@ -141,6 +163,8 @@ function createPracticeSession({
                 session.showWord(session.currentIndex + 1);
         },
         exit() {
+            active = false;
+            generation++;
             session.stopSpeech();
             view.exit();
         },

@@ -25,8 +25,7 @@ test('실제 10문제 전투: 4초 풀이·정답률 80%에서 선택 50 G, 철�
         r.sandbox.rawDataData = pool;
         const game = r.evaluate('game');
         game.shuffle = (values) => [...values];
-        r.getElement('count-select').value = '10';
-        game.init('battle', 1);
+        game.init({ mode: 'battle', day: 1 });
         r.advance(400);
         game.list = pool.map((q) => r.evaluate('monsterEncounters').prepare(q, monster));
         game.idx = 0;
@@ -278,8 +277,7 @@ test('무기를 교체해도 콤보는 전투 장면에 표시하고 중복 장�
         });
         r.evaluate('inventory.render = () => {}; shop.render = () => {}');
         r.evaluate(`inventory.equip('${id}', 'weapon', 'hand-1')`);
-        r.getElement('count-select').value = '10';
-        r.evaluate('game.init("battle", 1)');
+        r.evaluate('game.init({mode:"battle", day:1})');
         r.advance(400);
         assert.equal(r.evaluate('db.equipped["hand-1"]'), id);
         assert.equal(r.getElement('battle-mode-game').dataset.combo, '0');

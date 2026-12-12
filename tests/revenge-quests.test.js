@@ -71,7 +71,7 @@ test('틀린 단어 하나도 복수 전투로 실행하고 원래 몬스터·�
     const game = r.evaluate('game');
     const quests = r.evaluate('revengeQuests');
     quests.fail(word);
-    game.init('revenge', 'all');
+    game.init({ mode: 'revenge', day: 'all' });
     r.advance(400);
     assert.equal(game.list.length, 1);
     assert.equal(game.currentQ.monsterId, 'goblin');
@@ -148,4 +148,24 @@ test('정정 전후 복수 기록이 함께 있어도 완료 상태와 수령한
     assert.equal(records[rules.key(corrected)].phase, 'complete');
     assert.equal(records[rules.key(corrected)].recallRewarded, true);
     assert.equal(rules.succeeded(records[rules.key(corrected)], 999999999).bonus, 0);
+});
+
+test('복수 목록은 단어장을 한 번 읽어 중복 단어의 첫 출처와 도전 수를 정한다', () => {
+    const r = browserRuntime();
+    const source = [word, { ...word, day: 2 }];
+    let scans = 0;
+    r.sandbox.rawDataData = new Proxy(source, {
+        get(rows, key) {
+            if (key === Symbol.iterator) scans++;
+            return rows[key];
+        },
+    });
+    const label = {};
+    r.getElement('revenge-start-btn').querySelector = () => label;
+    r.evaluate('revengeQuests.fail(window.rawDataData[0])');
+    scans = 0;
+    r.evaluate('revengeQuests.open()');
+    assert.equal(scans, 1);
+    assert.equal(label.textContent, '1개 단어 재도전');
+    assert.equal(r.evaluate('revengeQuests.ready()[0].day'), 1);
 });

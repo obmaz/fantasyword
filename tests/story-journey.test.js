@@ -241,7 +241,7 @@ test('두 미니보스는 드래곤 외형과 한국어 뜻 철자조립으로 �
             const game = r.evaluate('game');
             journey.stage = stage;
             journey.select(stage, 0);
-            game.init('story', 'all');
+            game.init({ mode: 'story', day: 'all' });
             r.advance(400);
             game.gear.shield = 0;
             assert.equal(game.list.length, 5);
@@ -274,18 +274,17 @@ test('미니보스 중도 종료 후 일반 철자조립은 고블린으로 돌�
     const game = r.evaluate('game');
     journey.stage = 7;
     journey.select(7, 0);
-    game.init('story', 'all');
+    game.init({ mode: 'story', day: 'all' });
     r.advance(400);
     game.exit();
     assert.equal(journey.events['7:0'], undefined);
-    game.battleQuestionType = 'spelling';
-    game.init('battle', 1);
+    game.init({ mode: 'battle', day: 1, questionType: 'spelling' });
     r.advance(400);
     assert.ok(game.list.every((q) => q.monsterId === 'goblin'));
     game.exit();
     journey.stage = 14;
     journey.select(14, 0);
-    game.init('story', 'all');
+    game.init({ mode: 'story', day: 'all' });
     r.advance(400);
     assert.equal(game.list.length, 8);
     assert.ok(
@@ -328,8 +327,7 @@ test('스토리 전투의 문제 수는 일반 전투 select와 독립적으로 
         const journey = r.evaluate('storyJourney');
         journey.stage = stage;
         journey.select(stage, index);
-        r.getElement('count-select').value = '20';
-        r.evaluate("game.init('story', 'all')");
+        r.evaluate("game.init({mode:'story', count:20})");
         r.advance(400);
         assert.equal(r.evaluate('game.list.length'), count);
         assert.equal(r.evaluate('game.currentDay'), 'all');
@@ -346,7 +344,7 @@ test('스토리 클리어는 실제 오답 수를 저장하고 0·1·2개에 금
         const r = browserRuntime();
         const journey = r.evaluate('storyJourney');
         journey.select(0, 0);
-        r.evaluate("game.init('story', 'all')");
+        r.evaluate("game.init({mode:'story', day:'all'})");
         r.advance(400);
         r.evaluate('game.gear.shield = 0');
         for (let index = 0; index < 8; index++) {
@@ -370,7 +368,7 @@ test('방패로 다시 맞춘 문제도 오답 횟수에 포함하고 실패·�
     const r = browserRuntime();
     const journey = r.evaluate('storyJourney');
     journey.select(0, 0);
-    r.evaluate("game.init('story', 'all')");
+    r.evaluate("game.init({mode:'story', day:'all'})");
     r.advance(400);
     r.evaluate('game.gear.shield = 1; game.handleAnswer(false, null)');
     r.advance(800);
@@ -380,7 +378,7 @@ test('방패로 다시 맞춘 문제도 오답 횟수에 포함하고 실패·�
     }
     assert.equal(journey.events['0:0'].mistakes, 1);
     const failed = browserRuntime();
-    failed.evaluate("storyJourney.select(0, 0); game.init('story', 'all')");
+    failed.evaluate("storyJourney.select(0, 0); game.init({mode:'story', day:'all'})");
     failed.advance(400);
     failed.evaluate('game.end(false)');
     assert.equal(failed.evaluate('storyJourney.stage'), 0);

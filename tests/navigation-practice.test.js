@@ -163,7 +163,7 @@ test('게임 화면에서는 뒤에 있는 제목 컨트롤을 숨기고 종료 
         const r = browserRuntime();
         r.evaluate('db.settings.wordRead = false');
         if (mode === 'battle') {
-            r.evaluate('game.init("boss", "boss")');
+            r.evaluate('game.init({mode:"boss", day:"boss"})');
             r.advance(400);
         } else r.evaluate('practiceMemorization.start("1")');
         assert.equal(r.getElement('title-screen').style.display, 'none');

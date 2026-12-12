@@ -18,6 +18,25 @@ const gameStorage = {
             return fallback;
         }
     },
+    // 로딩용 폴백과 달리, 읽기 실패를 빈 기록으로 간주해 덮어쓰지 않는다.
+    readRecordForUpdate(key) {
+        try {
+            const raw = localStorage.getItem(key);
+            if (raw === null) return {};
+            const value = JSON.parse(raw);
+            return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+        } catch {
+            return null;
+        }
+    },
+    withLock(key, task) {
+        try {
+            if (!navigator.locks?.request) return task();
+            return navigator.locks.request(key, task).catch(() => false);
+        } catch {
+            return false;
+        }
+    },
     set: (key, value) => {
         try {
             localStorage.setItem(key, value);

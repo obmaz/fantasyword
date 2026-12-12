@@ -298,9 +298,7 @@ test('거부된 전체화면 요청은 재시도를 막지 않고 지원하지 �
 function objectiveGame() {
     const runtime = browserRuntime({ v7_settings: '{"musicPlay":false,"wordRead":false}' });
     const game = runtime.evaluate('game');
-    runtime.getElement('count-select').value = '10';
-    game.battleQuestionType = 'objective';
-    game.init('battle', 'all');
+    game.init({ mode: 'battle', day: 'all', questionType: 'objective' });
     runtime.advance(runtime.evaluate('APP_CONFIG.gameStartDelayMs'));
     return { ...runtime, game };
 }
@@ -392,12 +390,13 @@ test('전투 진행은 DOM 없는 렌더러를 주입해 시작·채점·종료�
     game.view = new Proxy(
         {},
         {
-            get: (_, name) =>
-                name === 'readCount' ? () => '4' : (...args) => commands.push([name, ...args]),
+            get:
+                (_, name) =>
+                (...args) =>
+                    commands.push([name, ...args]),
         }
     );
-    game.battleQuestionType = 'subjective';
-    game.init('battle', 1);
+    game.init({ mode: 'battle', day: 1, questionType: 'subjective', count: 4 });
     scheduled.shift()();
     assert.equal(game.currentQ.isBoss, true);
     game.handleAnswer(true, null);

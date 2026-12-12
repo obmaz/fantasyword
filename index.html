@@ -365,13 +365,7 @@
 
         <div id="title-screen" class="screen-overlay">
             <div class="title-container-wrapper">
-                <img
-                    id="title-background"
-                    src="images/theme/quest-lobby-forest.webp"
-                    alt=""
-                    class="title-background"
-                    aria-hidden="true"
-                />
+                <img id="title-background" alt="" class="title-background" aria-hidden="true" />
                 <div class="title-buttons-overlay">
                     <div class="title-toolbar">
                         <div class="title-gold-display" aria-label="보유 골드">
@@ -516,16 +510,7 @@
                 </div>
             </div>
 
-            <!-- 출제 범위·문제 수와 장착 요약을 공유하는 비표시 요소 -->
-            <div style="display: none">
-                <div id="equipped-summary" class="equipped-summary"></div>
-                <select id="day-select"></select>
-                <select id="count-select">
-                    <option value="10" selected>10 마리 (보통)</option>
-                    <option value="20">20 마리 (어려움)</option>
-                    <option value="all">모든 문제</option>
-                </select>
-            </div>
+            <div id="equipped-summary" class="equipped-summary" style="display: none"></div>
         </div>
 
         <dialog

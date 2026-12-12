@@ -105,7 +105,7 @@ function battleRuntime() {
     const r = browserRuntime({ v7_settings: '{"musicPlay":false,"wordRead":false}' });
     const sounds = [];
     r.evaluate('gameSound').play = (cue) => sounds.push(cue);
-    r.evaluate('game.battleQuestionType="objective";game.init("battle",1)');
+    r.evaluate('game.init({mode:"battle", day:1, questionType:"objective"})');
     r.advance(0);
     sounds.length = 0;
     return { ...r, sounds, view: r.evaluate('game.view') };

@@ -69,9 +69,8 @@
     }
     function syncScreenLayout() {
         const width = getScreenWidth();
-        // 키보드로 보이는 영역만 줄어들 때 가로 배치로 전환하지 않는다.
-        document.documentElement.dataset.layout =
-            width > getLockedAppHeight() ? 'landscape' : 'portrait';
+        // 프레임 폭은 높이의 3/4 이하이므로 기기 회전 후에도 세로 배치다.
+        document.documentElement.dataset.layout = 'portrait';
         document.documentElement.dataset.compact = String(getLockedAppHeight() <= 650);
         document.documentElement.style.setProperty('--title-container-width', width + 'px');
         document.documentElement.style.setProperty(

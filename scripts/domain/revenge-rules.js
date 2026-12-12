@@ -67,16 +67,15 @@ const revengeRules = Object.freeze({
         };
     },
     entries(records, source) {
-        return source
-            .flatMap((q) => {
-                const entry = records[revengeRules.key(q)];
-                return entry ? [{ ...entry, source: q }] : [];
-            })
-            .filter(
-                (entry, i, all) =>
-                    all.findIndex(
-                        (other) => revengeRules.key(other) === revengeRules.key(entry)
-                    ) === i
-            );
+        const seen = new Set();
+        const matches = [];
+        for (const row of source) {
+            const key = revengeRules.key(row);
+            const entry = records[key];
+            if (!entry || seen.has(key)) continue;
+            seen.add(key);
+            matches.push({ ...entry, source: row });
+        }
+        return matches;
     },
 });

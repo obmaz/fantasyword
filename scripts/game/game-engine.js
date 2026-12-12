@@ -18,7 +18,6 @@ function createBattleSession({
     getWeapons,
     getDayLabel,
     screens,
-    navigation,
     playMusic,
     pickMonsterSprite,
     syncLayout,
@@ -35,6 +34,17 @@ function createBattleSession({
         reset: resetScreenOverlays,
         entry: GAME_ENTRY_OVERLAYS,
     } = screens;
+    function hintIndices() {
+        const wrong = game.options.flatMap((option, index) =>
+            !option.correct && !option.disabled ? [index] : []
+        );
+        const count = battleRules.hintRemovalCount(wrong.length);
+        return count ? game.shuffle(wrong).slice(0, count) : [];
+    }
+    function disableHintOptions(indices) {
+        for (const index of indices) game.options[index].disabled = true;
+        game.view.disableOptions(indices);
+    }
     let game;
     const handleAnswer = createBattleAnswerHandler({
         getGame: () => game,
@@ -121,7 +131,6 @@ function createBattleSession({
             if (returnToMap) {
                 journey.cancelBattleReturn();
             }
-            navigation.track('title-screen');
             game.stop();
             game.view.exit();
             closeScreenOverlay('battle-mode-game', true);
@@ -155,10 +164,17 @@ function createBattleSession({
             questionTools.getDistractors(correct, key, question, game._getRawData(), getDecoys),
         shuffle: (values) => questionTools.shuffle(values),
 
-        init(mode, day, questionType = 'subjective') {
+        init({
+            mode,
+            day = 'all',
+            questionType = mode === 'boss' ? 'subjective' : 'monsters',
+            count: countValue = 10,
+            revengeList = null,
+        }) {
             if (game.active) return;
             game.stop();
             game.mode = mode;
+            game.battleQuestionType = questionType;
             if (mode !== 'story') journey?.cancelBattleReturn?.();
             game.currentDay = day;
             closeScreenOverlay('battle-mode-story-modal', false);
@@ -169,13 +185,12 @@ function createBattleSession({
                       ? journey.battlePool?.() || game._getRawData()
                       : game._getRawData();
             const pool = game._buildPool(day, source);
-            const revengeList = mode === 'revenge' ? quests?.ready() || [] : [];
+            if (mode === 'revenge') revengeList ??= quests?.ready() || [];
             if (mode === 'revenge' ? !revengeList.length : pool.length < 4) {
                 notify('문제 데이터가 부족합니다.', 'error');
                 game.exit();
                 return;
             }
-            const countValue = game.view.readCount();
             const storyCount =
                 mode === 'idiom-test' ? 5 : mode === 'story' ? journey.battleCount?.() : null;
             const count =
@@ -186,7 +201,6 @@ function createBattleSession({
                       : parseInt(countValue, 10) || 10;
             game.active = true;
             game.view.lockTitle();
-            navigation.track('battle-mode-game');
             game.maxTime = db.has('hourglass')
                 ? APP_CONFIG.hourglassSeconds
                 : APP_CONFIG.objectiveSeconds;
@@ -218,20 +232,18 @@ function createBattleSession({
                     ? revengeList
                     : mode === 'boss'
                       ? []
-                      : mode === 'idiom-test' ||
-                          (game.battleQuestionType === 'idiom' && mode === 'story')
+                      : mode === 'idiom-test' || (questionType === 'idiom' && mode === 'story')
                         ? idioms.questions(pool, count, game.shuffle)
                         : game._buildBattleList(
                               pool,
                               count,
-                              game.battleQuestionType,
+                              questionType,
                               mode === 'story' ? journey.battleMonsterId?.() : null
                           );
             game.subjectiveTotal = game.list.filter((q) => q.isBoss).length;
             game.later(() => {
                 openScreenOverlay('battle-mode-game', false);
                 playMusic('battle');
-                ui.updateGold();
                 ui.updateVisuals();
                 syncLayout();
                 if (mode === 'story' && game.gear?.boots) {
@@ -340,17 +352,16 @@ function createBattleSession({
                 game.view.objective(data.meaning, game.options, game.answerOption);
                 return;
             }
-            if (data.questionKind === 'spelling') {
-                game.spellingHints = battleRules.spellingHint(
-                    data.word,
+            if (encounters.usesSpelling(data.questionKind)) {
+                const prompt =
+                    data.questionKind === 'spelling'
+                        ? data.meaning
+                        : data.encounterPrompt || data.englishExplanation || data.meaning;
+                const englishOnly =
                     data.questionKind === 'riddle' &&
-                        /[a-z]/i.test(
-                            data.encounterPrompt || data.englishExplanation || data.meaning
-                        ) &&
-                        !/[가-힣]/.test(
-                            data.encounterPrompt || data.englishExplanation || data.meaning
-                        )
-                );
+                    /[a-z]/i.test(prompt) &&
+                    !/[가-힣]/.test(prompt);
+                game.spellingHints = battleRules.spellingHint(data.word, englishOnly);
                 game.spellingTiles = encounters.spellingTiles(
                     data.word,
                     game.shuffle,
@@ -358,38 +369,7 @@ function createBattleSession({
                 );
                 game.spellingChosen = [];
                 game.view.spelling(
-                    data.meaning,
-                    data.word.replace(/[a-z]/gi, '_'),
-                    game.spellingTiles,
-                    game.chooseSpellingLetter,
-                    game.removeSpellingLetter,
-                    game.checkBossAnswer,
-                    game.spellingHints
-                );
-                game.view.spellingProgress(game.spellingTiles, game.spellingChosen);
-                return;
-            }
-            if (data.questionKind === 'cloze' || data.questionKind === 'riddle') {
-                // 영어 예문/수수께끼는 자유 입력보다 철자 조립으로 출제해
-                // 모바일 키보드 부담을 줄이고 게임의 기존 철자 타일을 재사용한다.
-                game.spellingHints = battleRules.spellingHint(
-                    data.word,
-                    data.questionKind === 'riddle' &&
-                        /[a-z]/i.test(
-                            data.encounterPrompt || data.englishExplanation || data.meaning
-                        ) &&
-                        !/[가-힣]/.test(
-                            data.encounterPrompt || data.englishExplanation || data.meaning
-                        )
-                );
-                game.spellingTiles = encounters.spellingTiles(
-                    data.word,
-                    game.shuffle,
-                    game.spellingHints
-                );
-                game.spellingChosen = [];
-                game.view.spelling(
-                    data.encounterPrompt || data.englishExplanation || data.meaning,
+                    prompt,
                     data.word.replace(/[a-z]/gi, '_'),
                     game.spellingTiles,
                     game.chooseSpellingLetter,
@@ -601,16 +581,9 @@ function createBattleSession({
                 return;
             }
             if (!game.currentQ.isBoss) {
-                const wrong = game.options.flatMap((q, i) =>
-                    !q.correct && !q.disabled ? [i] : []
-                );
-                const count = battleRules.hintRemovalCount(wrong.length);
-                if (!count) return;
-                const indices = game.shuffle(wrong).slice(0, count);
-                indices.forEach((i) => {
-                    game.options[i].disabled = true;
-                });
-                game.view.disableOptions(indices);
+                const indices = hintIndices();
+                if (!indices.length) return;
+                disableHintOptions(indices);
             } else {
                 game.view.equipmentHint(equipment.hint(game.currentQ.word));
                 game.equipmentHintRevealed = true;
@@ -633,17 +606,10 @@ function createBattleSession({
                 game.handleAnswer(false, null);
                 return;
             }
-            const wrong = game.options.flatMap((option, index) =>
-                !option.correct && !option.disabled ? [index] : []
-            );
-            const count = battleRules.hintRemovalCount(wrong.length);
-            if (!count) return;
-            const indices = game.shuffle(wrong).slice(0, count);
+            const indices = hintIndices();
+            if (!indices.length) return;
             if (!db.commitChanges({ skills: { ...db.skills, hint: db.skills.hint - 1 } })) return;
-            indices.forEach((index) => {
-                game.options[index].disabled = true;
-            });
-            game.view.disableOptions(indices);
+            disableHintOptions(indices);
             ui.updateSkills();
         },
         useUltimate() {

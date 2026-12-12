@@ -108,7 +108,13 @@
             overlay.showModal();
             window.syncFullscreenHost?.();
             requestAnimationFrame(() => overlay.classList.add('show'));
-            okBtn.focus();
+            if (tone === 'warning') {
+                overlay.addEventListener('keydown', (event) => {
+                    if (event.repeat && (event.key === 'Enter' || event.key === ' '))
+                        event.preventDefault();
+                });
+                cancelBtn.focus();
+            } else okBtn.focus();
         });
     }
 

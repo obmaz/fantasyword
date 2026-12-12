@@ -23,7 +23,7 @@
     },
     "homepage": "https://github.com/obmaz/fantasyword#readme",
     "devDependencies": {
-        "prettier": "3.9.9",
+        "prettier": "3.10.2",
         "typescript": "7.0.2"
     },
     "engines": {

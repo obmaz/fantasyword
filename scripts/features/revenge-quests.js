@@ -5,8 +5,8 @@ const revengeQuests = (() => {
             db.revengeQuests[db.getBookKey()] || {},
             window.rawDataData || rawData
         );
-    function refresh() {
-        const ready = entries().filter((q) => revengeRules.ready(q, Date.now())).length;
+    function refresh(available = availableEntries(entries())) {
+        const ready = available.length;
         document.querySelectorAll('[data-revenge-count]').forEach((node) => {
             node.textContent = ready > 99 ? '99+' : String(ready);
         });
@@ -45,11 +45,15 @@ const revengeQuests = (() => {
                 : {},
         };
     }
+    function availableEntries(all) {
+        const now = Date.now();
+        return all.filter((q) => revengeRules.ready(q, now));
+    }
+    const batchSize = 10;
     function ready() {
-        return entries()
-            .filter((q) => revengeRules.ready(q, Date.now()))
+        return availableEntries(entries())
             .sort((a, b) => (a.phase === 'recall' ? 0 : 1) - (b.phase === 'recall' ? 0 : 1))
-            .slice(0, 10)
+            .slice(0, batchSize)
             .map((q) => ({
                 ...monsterEncounters.prepare(q.source, q.monsterId),
                 revengeKey: revengeRules.key(q),
@@ -57,8 +61,9 @@ const revengeQuests = (() => {
     }
     let refreshTimer = null;
     function render() {
-        refresh();
         const all = entries();
+        const available = availableEntries(all);
+        refresh(available);
         const counts = { revenge: 0, recall: 0, complete: 0 };
         all.forEach((q) => counts[q.phase]++);
         document.getElementById('revenge-summary').textContent =
@@ -98,7 +103,7 @@ const revengeQuests = (() => {
             list.appendChild(card);
         });
         const button = document.getElementById('revenge-start-btn');
-        const count = ready().length;
+        const count = Math.min(batchSize, available.length);
         button.disabled = count === 0;
         button.querySelector('span').textContent = count
             ? `${count}개 단어 재도전`
@@ -121,9 +126,11 @@ const revengeQuests = (() => {
         refreshTimer = setInterval(render, 30000);
     }
     function start() {
-        if (!ready().length || game.active) return;
+        if (game.active) return;
+        const revengeList = ready();
+        if (!revengeList.length) return;
         close();
-        game.init('revenge', 'all');
+        game.init({ mode: 'revenge', revengeList });
     }
     return { fail, prepareSuccess, ready, refresh, open, close, start };
 })();

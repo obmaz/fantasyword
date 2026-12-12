@@ -1,4 +1,5 @@
 /** 구성 루트. 런타임 서비스와 세션의 연결은 이 파일 한 곳에서 수행한다. */
+db.onGoldChange = () => ui.updateGold();
 const haptics = createHaptics({
     getSettings: () => db.settings,
     vibrate: (duration) => navigator.vibrate?.(duration) ?? false,
@@ -60,7 +61,6 @@ const game = createBattleSession({
         reset: resetScreenOverlays,
         entry: GAME_ENTRY_OVERLAYS,
     },
-    navigation,
     playMusic,
     pickMonsterSprite,
     syncLayout: () => syncScreenLayout(),
@@ -90,7 +90,6 @@ const practiceMemorization = createPracticeSession({
         openScreen: openScreenOverlay,
         closeScreen: closeScreenOverlay,
         syncLayout: syncGameScreenSize,
-        track: (screen) => navigation.track(screen),
         schedule: setTimeout,
     }),
     speech: createGameSpeech(),

@@ -16,7 +16,7 @@ function createSkyfallView({
     let noticeTimer = null;
     const setText = (id, value) => {
         const element = byId(id);
-        if (element) element.textContent = String(value);
+        if (element && element.textContent !== String(value)) element.textContent = String(value);
     };
     function effect(className, word, duration) {
         const element = document.createElement('span');
@@ -53,13 +53,14 @@ function createSkyfallView({
             setText('skyfall-gold', earned);
             const item = byId('skyfall-pause-btn');
             if (item) {
-                item.disabled = !itemAvailable;
-                item.title =
+                if (item.disabled !== !itemAvailable) item.disabled = !itemAvailable;
+                const title =
                     modifier === 'rush'
                         ? '도박: 적 등장 속도 증가'
                         : modifier === 'swift'
                           ? '도박: 일부 적이 빠르게 하강'
                           : '도박: 기본 속도';
+                if (item.title !== title) item.title = title;
             }
         },
         clearChoice() {

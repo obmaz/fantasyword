@@ -211,7 +211,7 @@ test('변하지 않은 무기 레이어는 골드·장비 UI 갱신에서 같은
 
 test('전체 철자 입력은 첫 글자가 빠진 답을 오답으로 처리하고 골드를 주지 않는다', () => {
     const r = browserRuntime();
-    r.evaluate('game.battleQuestionType = "subjective"; game.init("battle", 1)');
+    r.evaluate('game.init({mode:"battle", day:1, questionType:"subjective"})');
     r.advance(500);
     const answer = r.evaluate('game.currentQ.word');
     r.getElement('boss-input').value = answer.slice(1);
@@ -273,9 +273,7 @@ test('기존 Day 배지가 없는 실제 화면 구조에서도 도전·스토�
         r.sandbox.document.getElementById = (id) =>
             id === 'game-info-badge' ? null : getElementById(id);
         const day = mode === 'idiom-test' ? 'all' : 1;
-        r.evaluate(
-            `game.battleQuestionType = 'objective'; game.init('${mode}', '${day}', 'objective')`
-        );
+        r.evaluate(`game.init({mode:'${mode}', day:'${day}', questionType:'objective'})`);
         r.advance(400);
         assert.equal(r.evaluate('game.active'), true, mode);
         assert.notEqual(r.getElement('q-text').innerText, '', mode);
@@ -330,4 +328,54 @@ test('닫는 중인 팝업은 연속 뒤로 가기를 가로채지 않는다', (
     assert.equal(r.getElement('shop-modal').classList.contains('closing'), true);
     r.evaluate('hangman.start(); navigation.back()');
     assert.equal(r.evaluate('hangman.active'), false);
+});
+
+test('전투 시작 설정을 직접 전달하고 나갈 때 세션과 화면 이력은 한 번 정리한다', () => {
+    const r = browserRuntime(quiet);
+    r.sandbox.onload();
+    r.evaluate('openBattleModeModal()');
+    r.getElement('battle-mode-modal-count-select').value = '20';
+    r.getElement('battle-mode-modal-day-select').value = 'all';
+    r.getElement('battle-mode-modal-start-btn').dispatch('click');
+    r.advance(0);
+    assert.equal(r.evaluate('game.list.length'), 20);
+    let stops = 0,
+        history = 0;
+    const game = r.evaluate('game');
+    const stop = game.stop;
+    game.stop = () => {
+        stops++;
+        stop();
+    };
+    r.sandbox.history.replaceState = () => {
+        history++;
+    };
+    game.exit();
+    r.advance(500);
+    assert.equal(stops, 1);
+    assert.equal(history, 1);
+});
+
+test('시간 제한 없는 일반 주관식에서 타이머를 숨기고 다음 객관식에서 복구한다', () => {
+    const r = browserRuntime(quiet);
+    const overlay = {};
+    const doc = r.sandbox.document;
+    const query = doc.querySelector;
+    doc.querySelector = (selector) => (selector === '.overlay-timer' ? overlay : query(selector));
+    for (const questionType of ['objective', 'subjective', 'objective']) {
+        r.evaluate(`game.init({mode:'battle',questionType:'${questionType}'})`);
+        r.advance(0);
+        assert.equal(overlay.hidden, questionType === 'subjective');
+        r.evaluate('game.exit()');
+    }
+});
+
+test('골드 표시 갱신은 잔액이 바뀐 저장에만 한 번 실행한다', () => {
+    const r = browserRuntime(quiet);
+    let updates = 0;
+    r.evaluate('ui').updateGold = () => updates++;
+    r.evaluate('db.commitChanges({gold:db.gold}); db.commitChanges({lastSelectedDay:"1"})');
+    assert.equal(updates, 0);
+    r.evaluate('db.commitChanges({gold:db.gold+1})');
+    assert.equal(updates, 1);
 });

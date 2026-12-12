@@ -108,7 +108,29 @@ const DB_STORAGE_FIELDS = Object.freeze({
     settings: ['v7_settings', 'settings', JSON.stringify],
 });
 
+function normalizeMemorized(saved) {
+    const records = migrateBookKeys(
+        Object.fromEntries(
+            Object.entries(saved).map(([key, value]) => [
+                key,
+                Array.isArray(value) ? value.filter((word) => typeof word === 'string') : [],
+            ])
+        ),
+        // 같은 데이터셋으로 합쳐지면 중복 제거 후 병합
+        (a, b) => Array.from(new Set([...(a || []), ...(b || [])]))
+    );
+    // 1번 단어장 Day 13의 철자 정정 전 외움 기록을 보존한다.
+    if (records['book-1'])
+        records['book-1'] = [
+            ...new Set(
+                records['book-1'].map((key) => (key === 'succcess|성공' ? 'success|성공' : key))
+            ),
+        ];
+    return records;
+}
+
 const db = {
+    onGoldChange: null,
     // 골드
     gold: nonnegativeInteger(gameStorage.get('v7_gold', '99'), 99),
 
@@ -201,26 +223,27 @@ const db = {
     lastSelectedDay: gameStorage.get('v7_last_day') || 'all',
 
     // 연습 모드 외운 단어 (단어장별) { 'book-N': ['word|meaning', ...] }
-    practiceMemorized: (() => {
-        const records = migrateBookKeys(
-            Object.fromEntries(
-                Object.entries(storedRecord('v7_practice_memorized')).map(([key, value]) => [
-                    key,
-                    Array.isArray(value) ? value.filter((word) => typeof word === 'string') : [],
-                ])
-            ),
-            // 같은 데이터셋으로 합쳐지면 중복 제거 후 병합
-            (a, b) => Array.from(new Set([...(a || []), ...(b || [])]))
-        );
-        // 1번 단어장 Day 13의 철자 정정 전 외움 기록을 보존한다.
-        if (records['book-1'])
-            records['book-1'] = [
-                ...new Set(
-                    records['book-1'].map((key) => (key === 'succcess|성공' ? 'success|성공' : key))
-                ),
-            ];
-        return records;
-    })(),
+    practiceMemorized: normalizeMemorized(storedRecord(DB_STORAGE_FIELDS.memorized[0])),
+    reloadMemorized() {
+        const latest = gameStorage.readRecordForUpdate(DB_STORAGE_FIELDS.memorized[0]);
+        if (!latest) return false;
+        db.practiceMemorized = normalizeMemorized(latest);
+        return true;
+    },
+    setMemorized(book, key, known) {
+        const save = () => {
+            // 잠금을 얻은 뒤 최신 단어장 전체에 요청한 단어 하나의 변경만 반영한다.
+            if (!db.reloadMemorized()) return false;
+            const keys = new Set(db.practiceMemorized[book] || []);
+            if (known === keys.has(key)) return true;
+            if (known) keys.add(key);
+            else keys.delete(key);
+            return db.commitChanges({
+                practiceMemorized: { ...db.practiceMemorized, [book]: [...keys] },
+            });
+        };
+        return gameStorage.withLock(DB_STORAGE_FIELDS.memorized[0], save);
+    },
 
     revengeQuests: (() => {
         const records = revengeRules.normalize(storedRecord('v7_revenge_quests'));
@@ -293,8 +316,9 @@ const db = {
             writes[key] = serialize(value);
         }
         if (!gameStorage.setBatch(writes)) return false;
+        const previousGold = db.gold;
         Object.assign(db, changes);
-        ui.updateGold();
+        if (previousGold !== db.gold) db.onGoldChange?.();
         return true;
     },
 

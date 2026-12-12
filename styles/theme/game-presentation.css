@@ -74,6 +74,12 @@
     pointer-events: none;
     animation: encounter-enter var(--encounter-duration) ease-out both;
 }
+/* 짧은 전투 화면에서는 중앙 상태 줄을 가리지 않고 음성 안내만 유지한다. */
+@media (max-height: 550px) {
+    #battle-mode-game .encounter-announcement {
+        clip-path: inset(50%);
+    }
+}
 /* Acquisitions sit above the play area and never intercept buttons. */
 .game-acquisition {
     position: fixed;

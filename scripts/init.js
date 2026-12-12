@@ -50,7 +50,7 @@ const ACTION_HANDLERS = {
     'idiom-test-start': () => {
         resetScreenOverlay('idiom-test-modal');
         cancelPendingGameStart();
-        game.init('idiom-test', 'all');
+        game.init({ mode: 'idiom-test' });
     },
     'idiom-test-close': () => resetScreenOverlay('idiom-test-modal'),
 
@@ -115,6 +115,10 @@ function initializeApp() {
     if (appInitialized) return;
     appInitialized = true;
     appInstall.init();
+    window.addEventListener('storage', (event) => {
+        if (event.key !== null && event.key !== DB_STORAGE_FIELDS.memorized[0]) return;
+        if (db.reloadMemorized()) practiceMemorization.refreshMemorized();
+    });
     for (const options of [
         { mode: 'battle', title: '도전', subtitle: 'WORD QUEST', headingId: 'battle-screen-title' },
         { mode: 'practice', title: '연습', subtitle: 'LEARN · DISCOVER · REMEMBER' },
@@ -242,9 +246,6 @@ function initializeApp() {
 
             db.commitChanges({ lastSelectedDay: selectedDay });
 
-            const daySelect = document.getElementById('day-select');
-            if (daySelect) daySelect.value = selectedDay;
-
             const startScreen = document.getElementById('title-screen');
             if (startScreen) startScreen.style.display = 'none';
 
@@ -353,21 +354,14 @@ function initializeApp() {
                 }
             );
 
-            game.battleQuestionType = selectedQuestionType;
-
-            const daySelect = document.getElementById('day-select');
-            const countSelect = document.getElementById('count-select');
-            if (daySelect) daySelect.value = selectedDay;
-            if (countSelect) countSelect.value = String(selectedCount);
-
             closePracticeModal(false);
-
             scheduleGameStart(() => {
-                game.init(
-                    selectedBattleType,
-                    selectedBattleType === 'boss' ? 'all' : selectedDay,
-                    selectedQuestionType
-                );
+                game.init({
+                    mode: selectedBattleType,
+                    day: selectedBattleType === 'boss' ? 'all' : selectedDay,
+                    questionType: selectedQuestionType,
+                    count: selectedCount,
+                });
             });
         });
     }

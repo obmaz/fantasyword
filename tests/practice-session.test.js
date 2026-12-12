@@ -31,8 +31,8 @@ function store() {
     return {
         settings: { wordRead: false },
         getBookKey: () => 'book-1',
-        commitChanges(changes) {
-            Object.assign(this, changes);
+        setMemorized(book, key, known) {
+            this.practiceMemorized = { [book]: known ? [key] : [] };
             return true;
         },
     };
@@ -67,4 +67,17 @@ test('연습 시작은 주입된 데이터 공급자를 다시 읽고 빈 필터
         events.slice(-3).map(([name]) => name),
         ['stop', 'answer', 'empty']
     );
+});
+
+test('외움 저장을 기다리는 중에 연습을 다시 시작하면 이전 응답은 새 카드를 변경하지 않는다', async () => {
+    const db = store();
+    db.setMemorized = () => Promise.resolve(true);
+    const { result, events } = session(db, () => [{ day: 1, word: 'apple', meaning: '사과' }]);
+    result.start(1);
+    const pending = result.toggleMemorized();
+    result.exit();
+    result.start(1);
+    events.length = 0;
+    await pending;
+    assert.deepEqual(events, []);
 });

@@ -163,8 +163,7 @@ test('4번 단어장은 40개 Day를 선택할 수 있고 마지막 Day의 문�
         Array.from({ length: 40 }, (_, index) => String(index + 1))
     );
     const game = r.evaluate('game');
-    r.getElement('count-select').value = '10';
-    game.init('battle', 40);
+    game.init({ mode: 'battle', day: 40 });
     r.advance(400);
     assert.equal(game.list.length, 10);
     assert.ok(game.list.every((word) => word.day === 40 && word.englishExplanation));

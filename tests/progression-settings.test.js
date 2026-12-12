@@ -80,7 +80,7 @@ test('스토리 최종 보스는 실제 철자 타일로 답을 입력하고 클
     game.shuffle = (list) => [...list];
     journey.stage = 14;
     journey.select(14, 0);
-    game.init('story', 'all');
+    game.init({ mode: 'story', day: 'all' });
     r.advance(400);
     game.gear.shield = 0;
     for (let i = 0; i < 8; i++) {

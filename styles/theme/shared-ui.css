@@ -326,7 +326,15 @@
         --objective-scene-min: clamp(110px, 26cqh, 200px);
     }
 }
+@media (550px < height <= 850px) {
+    :root[data-layout] #battle-mode-game:not([data-answer-entry='letters']) .battle-arena {
+        padding-bottom: 8px;
+    }
+}
 @media (max-height: 550px) {
+    :root[data-layout] #battle-mode-game[data-question-kind='spelling'] .battle-arena {
+        padding: 0 8px 2px;
+    }
     :is(#battle-mode-game, #story-puzzle-game) {
         --objective-scene-size: 21cqh;
         --objective-scene-min: clamp(90px, 21cqh, 110px);

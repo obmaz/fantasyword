@@ -23,10 +23,9 @@ test('확장한 모든 사자성어는 각 난이도의 스토리·어드민 5�
                     storyJourney.pendingIndex = 0;
                     storyJourney.pendingBook = db.getBookKey();
                     storyJourney.pendingKind = 'idiom';
-                    game.battleQuestionType = 'idiom';
                 `);
                 r.getElement('idiom-test-level').value = String(level);
-                r.evaluate(`game.init('${mode}', 'all')`);
+                r.evaluate(`game.init({mode:'${mode}', questionType:'idiom'})`);
                 r.advance(0);
                 const list = r.evaluate('game.list');
                 assert.equal(list.length, 5, `${mode} 난이도 ${level}`);

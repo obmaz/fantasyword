@@ -57,7 +57,7 @@ test('일반 오답·방패 재시도·보스 실패는 공통 진동을 한 번
             meaning: word + ' 뜻',
         }));
         r.sandbox.onload();
-        r.evaluate("game.battleQuestionType='objective';game.init('battle',1)");
+        r.evaluate("game.init({mode:'battle', day:1, questionType:'objective'})");
         r.advance(400);
         if (mode === 'shield') r.evaluate('game.gear.shield=1');
         if (mode === 'boss') r.evaluate("game.mode='boss'");

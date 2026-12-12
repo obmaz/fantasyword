@@ -275,9 +275,6 @@ function createBattleView({
         closeRoute() {
             closeScreen?.('equipment-route-modal', false);
         },
-        readCount() {
-            return element('count-select')?.value || '10';
-        },
         lockTitle() {
             element('title-screen').inert = true;
         },
@@ -753,8 +750,7 @@ function createBattleView({
         },
         timer(timeLeft, maxTime, timed = true) {
             const overlay = doc.querySelector('.overlay-timer');
-            if (overlay)
-                overlay.hidden = Boolean(element('battle-mode-game').dataset.monster) && !timed;
+            if (overlay) overlay.hidden = !timed;
             const bar = element('overlay-timer');
             if (!bar) return;
             bar.style.width = `${Math.max(0, Math.min(100, (timeLeft / maxTime) * 100))}%`;
